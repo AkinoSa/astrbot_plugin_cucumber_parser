@@ -240,11 +240,12 @@ async def bangumi_detail(
             resize_image(res["cover"], is_cover=True) if has_image else ""
         )
         title = f"番剧：{res['title']}\n"
-        desc = f"{res['newest_ep']['desc']}\n"
+        newest_ep = res.get("newest_ep") or {}
+        desc = f"{newest_ep.get('desc', '')}\n" if newest_ep.get("desc") else ""
         index_title = ""
-        style = "".join(f"{i}," for i in res["style"])
-        style = f"类型：{style[:-1]}\n"
-        evaluate = f"简介：{res['evaluate']}\n"
+        style = "".join(f"{i}," for i in (res.get("style") or []))
+        style = f"类型：{style[:-1]}\n" if style else ""
+        evaluate = f"简介：{res['evaluate']}\n" if res.get("evaluate") else ""
         if "season_id" in url:
             vurl = (
                 f"https://www.bilibili.com/bangumi/play/ss{res['season_id']}"
@@ -404,8 +405,8 @@ async def dynamic_detail(
         module_type = item["type"]
 
         # 文字信息
-        desc = module_dynamic["desc"]
-        content = desc.get("text").replace("\r", "\n").replace("\n\n", "\n")
+        desc = module_dynamic.get("desc") or {}
+        content = (desc.get("text") or "").replace("\r", "\n").replace("\n\n", "\n")
 
         has_image = False
         if analysis_display_image or "dynamic" in analysis_display_image_list:
@@ -452,7 +453,9 @@ async def dynamic_detail(
                     if has_image
                     else ""
                 )
-                archive_msg += f"转发视频：https:{jump_url}\n"
+                if jump_url:
+                    full_jump = jump_url if jump_url.startswith(("http://", "https://")) else f"https:{jump_url}"
+                    archive_msg += f"转发视频：{full_jump}\n"
                 archive_msg += f"简介：{archive.get('desc', '')}"
 
         elif module_type == "DYNAMIC_TYPE_FORWARD":
@@ -486,7 +489,7 @@ async def dynamic_detail(
 
 B23_RE = re.compile(r"(b23\.tv)|(bili(22|23|33|2233)\.cn)", re.I)
 BILI_URL_RE = re.compile(
-    r"https?://[^\s]*(?:bilibili\.com|b23\.tv|bili(?:22|23|33|2233)\.cn)[^\s]*",
+    r"https?://[^\s，。；、！？（）【】\]]*(?:bilibili\.com|b23\.tv|bili(?:22|23|33|2233)\.cn)[^\s，。；、！？（）【】\]]*",
     re.I,
 )
 BILI_ID_RE = re.compile(r"\b(?:av\d+|BV[A-Za-z0-9]{10})\b")
@@ -667,7 +670,7 @@ class BilibiliParser(BaseParser):
 
             if not url and message_obj is not None:
                 for comp in getattr(message_obj, "message", None) or []:
-                    if getattr(comp, "type", None) in ("reply", "Reply"):
+                    if type(comp).__name__ == "Reply" or str(getattr(comp, "type", "")).lower() == "reply":
                         continue
                     inner = getattr(comp, "raw", None) or getattr(comp, "data", None)
                     if inner:

@@ -17,7 +17,7 @@ class ZhihuParser(BaseParser):
     host_keys = ("zhihu.com", "zhuanlan.zhihu.com", "link.zhihu.com")
 
     ANSWER_PATTERN = r"https?://(?:www\.)?zhihu\.com/question/(\d+)/answer/(\d+)"
-    QUESTION_PATTERN = r"https?://(?:www\.)?zhihu\.com/question/(\d+)"
+    QUESTION_PATTERN = r"https?://(?:www\.)?zhihu\.com/question/(\d+)\b(?!/answer/)"
     ARTICLE_PATTERN = r"https?://zhuanlan\.zhihu\.com/p/(\d+)"
     PIN_PATTERN = r"https?://(?:www\.)?zhihu\.com/pin/(\d+)"
 
@@ -46,7 +46,7 @@ class ZhihuParser(BaseParser):
             self.PIN_PATTERN,
             self.QUESTION_PATTERN,
         ):
-            links += [m.group(0) for m in re.finditer(pattern, text)]
+            links += [self.clean_url_punct(m.group(0)) for m in re.finditer(pattern, text)]
         return list(dict.fromkeys(links))
 
     async def _get_json(self, session: aiohttp.ClientSession, url: str) -> dict | None:

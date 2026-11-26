@@ -232,13 +232,18 @@ class ParserManager:
         if not jobs:
             return None
 
+        now = time.time()
+        # 清理过期的防抖记录，避免长期运行后内存缓涨
+        if len(self._recent) > 512:
+            cutoff = now - self.dedupe_seconds
+            self._recent = {k: ts for k, ts in self._recent.items() if ts > cutoff}
+
         # 先占位，避免同一条消息被并发重复解析（解析失败会撤销占位）
         pending_keys = [(scope, self._dedupe_key(url)) for _parser, url in jobs]
-        now = time.time()
         for key in pending_keys:
             self._recent[key] = now
 
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as session:
             tasks = [parser.parse(session, url, group_id=group_id) for parser, url in jobs]
             results = await asyncio.gather(*tasks, return_exceptions=True)
 

@@ -60,11 +60,12 @@ class DouyinParser(BaseParser):
 
     def extract_links(self, text: str) -> list[str]:
         result_links = []
-        mobile_pattern = r'https?://v\.douyin\.com/[^\s]+'
-        result_links.extend(re.findall(mobile_pattern, text))
-        web_pattern = r'https?://(?:www\.)?douyin\.com/[^\s]*?(\d{18,20})[^\s]*'
+        mobile_pattern = r'https?://v\.douyin\.com/[^\s，。；、！？（）【】\]]+'
+        for match in re.finditer(mobile_pattern, text):
+            result_links.append(self.clean_url_punct(match.group(0)))
+        web_pattern = r'https?://(?:www\.)?douyin\.com/[^\s，。；、！？（）【】\]]*?(\d{18,20})[^\s，。；、！？（）【】\]]*'
         for match in re.finditer(web_pattern, text):
-            result_links.append(match.group(0).rstrip('.,;，。；、）)】]'))
+            result_links.append(self.clean_url_punct(match.group(0)))
         return result_links
 
     async def get_redirected_url(self, session: aiohttp.ClientSession, url: str) -> str:

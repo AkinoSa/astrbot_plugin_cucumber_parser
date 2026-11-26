@@ -47,8 +47,8 @@ class XiaoheiheParser(BaseParser):
     def extract_links(self, text: str) -> list[str]:
         if not text:
             return []
-        links = [m.group(0) for m in re.finditer(self.BBS_WEB_PATTERN, text)]
-        links += [m.group(0) for m in re.finditer(self.BBS_SHARE_PATTERN, text)]
+        links = [self.clean_url_punct(m.group(0)) for m in re.finditer(self.BBS_WEB_PATTERN, text)]
+        links += [self.clean_url_punct(m.group(0)) for m in re.finditer(self.BBS_SHARE_PATTERN, text)]
         return list(dict.fromkeys(links))
 
     @staticmethod

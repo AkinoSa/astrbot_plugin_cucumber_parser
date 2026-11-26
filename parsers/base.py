@@ -91,7 +91,13 @@ class BaseParser(ABC):
 
     # ---------- QQ 分享卡片 / JSON 消息支持 ----------
 
-    URL_IN_JSON_RE = re.compile(r'https?://[^\s"\'\\<>）)】\]]+')
+    URL_IN_JSON_RE = re.compile(r'https?://[^\s"\'\\<>）)】\]，。；、！？（]+')
+    TRAILING_URL_PUNCT = '.,;，。；、）)】]'
+
+    @classmethod
+    def clean_url_punct(cls, url: str) -> str:
+        """去掉链接末尾紧跟的中英文标点或右括号。"""
+        return str(url or '').rstrip(cls.TRAILING_URL_PUNCT)
 
     @classmethod
     def clean_message_text(cls, text: str) -> str:
@@ -185,7 +191,7 @@ class BaseParser(ABC):
 
         result: list[str] = []
         for url in candidates:
-            url = url.rstrip('.,;，。；、）)】]')
+            url = self.clean_url_punct(url)
             if url and self._match_host(url):
                 result.append(url)
         return list(dict.fromkeys(result))
@@ -235,7 +241,9 @@ class BaseParser(ABC):
             width, height = pil_img.size
             scale = max(width, height) / self.image_max_side
             if scale > 1:
-                pil_img = pil_img.resize((int(width / scale), int(height / scale)))
+                pil_img = pil_img.resize(
+                    (max(1, int(width / scale)), max(1, int(height / scale)))
+                )
             buffer = io.BytesIO()
             pil_img.save(buffer, format="JPEG", quality=self.image_quality, optimize=True)
             return buffer.getvalue()

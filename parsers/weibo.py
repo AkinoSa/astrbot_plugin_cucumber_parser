@@ -46,8 +46,8 @@ class WeiboParser(BaseParser):
             return []
         links = []
         for pattern in self.STATUS_PATTERNS:
-            links += [m.group(0) for m in re.finditer(pattern, text)]
-        links += [m.group(0) for m in self.SHORT_RE.finditer(text)]
+            links += [self.clean_url_punct(m.group(0)) for m in re.finditer(pattern, text)]
+        links += [self.clean_url_punct(m.group(0)) for m in self.SHORT_RE.finditer(text)]
         return list(dict.fromkeys(links))
 
     @staticmethod

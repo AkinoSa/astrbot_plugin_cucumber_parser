@@ -19,9 +19,9 @@ class RedbookParser(BaseParser):
 
     NOTE_RE = re.compile(
         r"https?://(?:www\.)?xiaohongshu\.(?:com|cn)/(?:explore|discovery/item)/"
-        r"([A-Za-z0-9_\-]+)(?:[?#][^\s]*)?"
+        r"([A-Za-z0-9_\-]+)(?:[?#][^\s，。；、！？（）【】\]]*)?"
     )
-    SHORT_RE = re.compile(r"https?://xhslink\.(?:com|cn)/[^\s]+")
+    SHORT_RE = re.compile(r"https?://xhslink\.(?:com|cn)/[^\s，。；、！？（）【】\]]+")
     EXPLORE_UA = (
         "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/55.0.2883.87 UBrowser/6.2.4098.3 Safari/537.36"
@@ -57,7 +57,9 @@ class RedbookParser(BaseParser):
         )
         if not match:
             return None
-        raw = match.group(1).strip().replace("undefined", "null")
+        raw = match.group(1).strip().rstrip(';')
+        raw = re.sub(r'([:,\[]\s*)undefined\b', r'\1null', raw)
+        raw = re.sub(r'\bundefined(?=\s*[,}\]])', 'null', raw)
         try:
             return json.loads(raw)
         except json.JSONDecodeError:

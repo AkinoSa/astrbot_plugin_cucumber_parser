@@ -17,7 +17,7 @@ class TiebaParser(BaseParser):
     host_keys = ("tieba.baidu.com", "tiebac.baidu.com")
 
     THREAD_RE = re.compile(
-        r"https?://(?:www\.|tiebac\.)?tieba\.baidu\.com/p/(\d+)(?![A-Za-z0-9])(?:[/?#][^\s]*)?"
+        r"https?://(?:www\.|tiebac\.)?tieba\.baidu\.com/p/(\d+)(?![A-Za-z0-9])(?:[/?#][^\s，。；、！？（）【】\]]*)?"
     )
 
     def __init__(self, *args, cookies: str = "", **kwargs):
@@ -45,7 +45,7 @@ class TiebaParser(BaseParser):
     def extract_links(self, text: str) -> list[str]:
         if not text:
             return []
-        return [m.group(0) for m in self.THREAD_RE.finditer(text)]
+        return [self.clean_url_punct(m.group(0)) for m in self.THREAD_RE.finditer(text)]
 
     @staticmethod
     def _extract_title(html: str) -> str:

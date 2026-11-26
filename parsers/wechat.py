@@ -14,7 +14,7 @@ class WechatParser(BaseParser):
     platform_key = "wechat"
     host_keys = ("mp.weixin.qq.com", "weixin.qq.com", "channels.weixin.qq.com")
 
-    ARTICLE_RE = re.compile(r"https?://mp\.weixin\.qq\.com/s(?:[/?][^\s<>\"']*)?")
+    ARTICLE_RE = re.compile(r"https?://mp\.weixin\.qq\.com/s(?:[/?][^\s<>\"'，。；、！？（）【】\]]*)?")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -35,7 +35,7 @@ class WechatParser(BaseParser):
     def extract_links(self, text: str) -> list[str]:
         if not text:
             return []
-        return [m.group(0) for m in self.ARTICLE_RE.finditer(text)]
+        return [self.clean_url_punct(m.group(0)) for m in self.ARTICLE_RE.finditer(text)]
 
     @staticmethod
     def _match_first(html: str, patterns: tuple[str, ...]) -> str:
