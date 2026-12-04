@@ -49,8 +49,10 @@ class BaseParser(ABC):
     platform_key = ""
     # 是否把图片下载后转码发送（抖音图床需要，B 站等直链可正常显示则关闭）
     download_images = True
-    # 是否显示封面 / 图片（由插件配置按平台控制）
+    # 是否显示正文 / 图集图片（由插件配置按平台控制）
     show_images = True
+    # 是否单独发送封面图（由插件配置按平台控制）
+    show_cover = False
     # 是否发送视频直链（由插件配置按平台控制）
     send_video = True
     # 正文最大字符数（按行裁剪，仅在「裁剪」模式下生效）

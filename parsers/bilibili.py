@@ -819,6 +819,15 @@ class BilibiliParser(BaseParser):
         segments = [str(i).strip('\n') for i in flat if i and not _is_image(i)]
         body = self.clean_bili_text("\n".join(seg for seg in segments if seg))
 
+        extracted_url, _, _ = extract(text)
+        is_cover_type = any(k in extracted_url for k in ("view?", "bangumi", "xlive"))
+        if is_cover_type:
+            thumb_url = images[0][0] if images else ''
+            gallery_images = []
+        else:
+            thumb_url = ''
+            gallery_images = images
+
         result = {
             'platform': 'bilibili',
             'title': '',
@@ -827,16 +836,18 @@ class BilibiliParser(BaseParser):
             'statistics': {},
             'clean_url': '',
             'text': body,
-            'images': images,
-            'is_gallery': bool(images),
+            'thumb_url': thumb_url,
+            'images': gallery_images,
+            'is_gallery': bool(gallery_images),
         }
 
-        # 需要发送视频时尝试取直链，封面转为视频封面
+        # 需要发送视频时尝试取直链
         if self.send_video:
             video_url = await self._fetch_play_url(bili_session, text)
             if video_url:
                 result['video_url'] = video_url
-                result['thumb_url'] = images[0][0] if images else ''
-                result['images'] = []
-                result['is_gallery'] = False
+                if not result['thumb_url'] and gallery_images:
+                    result['thumb_url'] = gallery_images[0][0]
+                    result['images'] = []
+                    result['is_gallery'] = False
         return result

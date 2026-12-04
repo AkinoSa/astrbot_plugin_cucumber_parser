@@ -91,6 +91,7 @@ class WechatParser(BaseParser):
             'publish_time': publish_time,
             'statistics': {},
             'clean_url': url,
-            'images': [[cover]] if cover else [],
-            'is_gallery': bool(cover),
+            'thumb_url': cover,
+            'images': [],
+            'is_gallery': False,
         }

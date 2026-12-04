@@ -370,10 +370,47 @@
           }
         }
       },
-      "image_switches": {
-        "description": "各平台显示封面 / 图片",
+      "cover_switches": {
+        "description": "各平台发送封面图",
         "type": "object",
-        "hint": "关闭后该平台只输出文字，不再发送封面或图片。",
+        "hint": "独立控制视频 / 直播 / 番剧 / 公众号文章是否单独发送封面图（不依赖视频开关，也不影响图集或动态正文配图）。",
+        "items": {
+          "douyin": {
+            "description": "抖音",
+            "type": "bool",
+            "default": false,
+            "hint": "视频作品的封面图（开启后可单独发送封面图，或与视频一起发送）。"
+          },
+          "bilibili": {
+            "description": "Bilibili",
+            "type": "bool",
+            "default": false,
+            "hint": "视频 / 番剧 / 直播封面图（不影响动态与专栏正文配图）。"
+          },
+          "redbook": {
+            "description": "小红书",
+            "type": "bool",
+            "default": false,
+            "hint": "视频笔记的封面图。"
+          },
+          "weibo": {
+            "description": "微博",
+            "type": "bool",
+            "default": false,
+            "hint": "视频微博的封面图。"
+          },
+          "wechat": {
+            "description": "微信公众号",
+            "type": "bool",
+            "default": true,
+            "hint": "公众号文章的封面图。"
+          }
+        }
+      },
+      "image_switches": {
+        "description": "各平台显示正文 / 图集图片",
+        "type": "object",
+        "hint": "关闭后该平台只输出文字，不再发送图集或正文配图（封面图由「各平台发送封面图」单独控制）。",
         "items": {
           "douyin": {
             "description": "抖音",

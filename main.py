@@ -13,7 +13,7 @@ import re
     "astrbot_plugin_cucumber_parser",
     "AkinoSa",
     "黄瓜解析器：自动识别抖音、B 站、小红书、贴吧、微博、微信、小黑盒、知乎链接并解析发送",
-    "1.0.3",
+    "1.1.0",
 )
 class ResolveLitePlugin(Star):
     def __init__(self, context: Context, config: dict):
@@ -37,6 +37,7 @@ class ResolveLitePlugin(Star):
             cookies=config.get("cookies") or {},
             display=config.get("display") or {},
             image_switches=media.get("image_switches") or {},
+            cover_switches=media.get("cover_switches") or {},
             video_switches=media.get("video_switches") or {},
             dedupe_seconds=int(general.get("dedupe_seconds", 300) or 0),
         )
@@ -74,7 +75,7 @@ class ResolveLitePlugin(Star):
     @filter.event_message_type(EventMessageType.ALL)
     async def auto_parse(self, event: AstrMessageEvent):
         message = event.message_str or ""
-        if not (self.is_auto_parse or bool(re.search(r'.?(链接解析|抖音解析|b站解析)', message, re.I))):
+        if not (self.is_auto_parse or bool(re.search(r'.?(链接解析|抖音解析|b站解析|bilibili解析)', message, re.I))):
             return
 
         # 群聊 / 私聊开关

@@ -334,8 +334,7 @@ class DouyinParser(BaseParser):
                                 stats['digg_count'] = self._parse_count_str(like_match.group(1))
                             thumbs = data.get('thumbnailUrl') or []
                             thumb_url = thumbs[0] if thumbs else ''
-                            # 如果没有视频直链，把封面放进 images 以便展示预览图
-                            images = [[thumb_url]] if thumb_url else []
+                            images = []
                             return {
                                 'platform': 'douyin',
                                 'title': title.strip(),

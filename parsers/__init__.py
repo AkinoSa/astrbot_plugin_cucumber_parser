@@ -44,6 +44,7 @@ class ParserManager:
         cookies: dict | None = None,
         display: dict | None = None,
         image_switches: dict | None = None,
+        cover_switches: dict | None = None,
         video_switches: dict | None = None,
         dedupe_seconds: int = 300,
     ) -> None:
@@ -53,10 +54,14 @@ class ParserManager:
         cookie_map = cookies or {}
         display = display or {}
         image_switches = image_switches or {}
+        cover_switches = cover_switches or {}
         video_switches = video_switches or {}
 
         def images_enabled(key: str) -> bool:
             return bool(image_switches.get(key, True))
+
+        def cover_enabled(key: str) -> bool:
+            return bool(cover_switches.get(key, key == "wechat"))
 
         def video_enabled(key: str) -> bool:
             return bool(video_switches.get(key, True))
@@ -78,7 +83,7 @@ class ParserManager:
                 BilibiliParser(
                     image_max_side=image_max_side,
                     image_quality=image_quality,
-                    display_image=images_enabled("bilibili"),
+                    display_image=images_enabled("bilibili") or cover_enabled("bilibili"),
                 )
             )
         if enabled("redbook"):
@@ -129,6 +134,7 @@ class ParserManager:
         # 统一应用文本与图片显示配置（平台未单独配置时跟随全局）
         for parser in self.parsers:
             parser.show_images = images_enabled(parser.platform_key)
+            parser.show_cover = cover_enabled(parser.platform_key)
             parser.send_video = video_enabled(parser.platform_key)
             parser.show_fields = show_fields
             parser.body_mode = platform_body_mode.get(parser.platform_key) or body_mode
@@ -262,11 +268,18 @@ class ParserManager:
 
                 text = result.get('text') or parser.build_info_text(result)
                 image_urls_list = result.get('images') or [] if parser.show_images else []
+                thumb_url = result.get('thumb_url') or ''
                 # 图集被关掉图片时不再发送它附带的轮播视频（抖音图集会带 15 秒无声视频）
                 # 平台关闭「发送视频」时也不再发送
                 video_url = ''
                 if parser.send_video and not result.get('is_gallery'):
                     video_url = result.get('video_url') or ''
+
+                cover_candidates = (
+                    [thumb_url]
+                    if (parser.show_cover and thumb_url and not image_urls_list)
+                    else []
+                )
 
                 if image_urls_list:
                     if is_auto_pack:
@@ -291,26 +304,39 @@ class ParserManager:
                         nodes.append(image_components + [Plain(text)])
                     continue
 
-                if video_url:
-                    thumb_url = result.get('thumb_url') or ''
+                if cover_candidates or video_url:
                     if is_auto_pack:
                         nodes.append(
                             Node(name=sender_name, uin=sender_id, content=[Plain(text)])
                         )
-                        nodes.append(
-                            Node(
-                                name=sender_name,
-                                uin=sender_id,
-                                content=[Video.fromURL(video_url)],
+                        if cover_candidates:
+                            nodes.append(
+                                Node(
+                                    name=sender_name,
+                                    uin=sender_id,
+                                    content=[await self._build_images(parser, session, cover_candidates)],
+                                )
                             )
-                        )
+                        if video_url:
+                            nodes.append(
+                                Node(
+                                    name=sender_name,
+                                    uin=sender_id,
+                                    content=[Video.fromURL(video_url)],
+                                )
+                            )
                     else:
-                        nodes.append(Plain(text))
-                        nodes.append(
-                            Video.fromURL(video_url, cover=thumb_url)
-                            if thumb_url
-                            else Video.fromURL(video_url)
-                        )
+                        if cover_candidates:
+                            cover_comp = await self._build_images(parser, session, cover_candidates)
+                            nodes.append([cover_comp, Plain(text)])
+                        else:
+                            nodes.append(Plain(text))
+                        if video_url:
+                            nodes.append(
+                                Video.fromURL(video_url, cover=thumb_url)
+                                if thumb_url
+                                else Video.fromURL(video_url)
+                            )
                     continue
 
                 # 纯文本结果（如 B 站未开启封面、知乎等）
