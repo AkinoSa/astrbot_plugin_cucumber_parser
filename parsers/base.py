@@ -126,6 +126,15 @@ class BaseParser(ABC):
         return val
 
     @classmethod
+    def _is_reply_comp(cls, comp) -> bool:
+        if isinstance(comp, Reply) or type(comp).__name__ == 'Reply':
+            return True
+        comp_type = getattr(comp, 'type', None)
+        if isinstance(comp_type, str) and comp_type.lower() == 'reply':
+            return True
+        return str(getattr(comp_type, 'value', '')).lower() == 'reply'
+
+    @classmethod
     def get_user_text(cls, event) -> str:
         """提取用户实际发送的纯文本内容，排除引用回复（Reply）组件。"""
         message_obj = getattr(event, 'message_obj', None)
@@ -133,7 +142,7 @@ class BaseParser(ABC):
         if messages:
             plain_parts = []
             for comp in messages:
-                if isinstance(comp, Reply) or getattr(comp, 'type', None) in ('reply', 'Reply'):
+                if cls._is_reply_comp(comp):
                     continue
                 if isinstance(comp, Plain):
                     plain_parts.append(comp.text)
@@ -143,16 +152,33 @@ class BaseParser(ABC):
                 return ''.join(plain_parts)
         return cls.strip_quote_patterns(getattr(event, 'message_str', None) or '')
 
+    RAW_IGNORE_KEYS = frozenset({
+        'reply', 'source', 'raw', 'records', 'replyElement',
+        'reply_message', 'quoted', 'quote',
+    })
+
     @classmethod
-    def _collect_raw_urls(cls, value, ignore_keys: set[str] | None = None) -> list[str]:
+    def _extract_raw_message_payload(cls, raw):
+        """从 raw_message 中仅提取当前消息段，过滤 NapCat 等协议附带的底层引用记录。"""
+        if isinstance(raw, dict):
+            msg = raw.get('message')
+            if isinstance(msg, (list, tuple, str)):
+                return cls.strip_quote_patterns(msg) if isinstance(msg, str) else msg
+            return {k: v for k, v in raw.items() if k not in cls.RAW_IGNORE_KEYS}
+        if isinstance(raw, str):
+            return cls.strip_quote_patterns(raw)
+        return raw
+
+    @classmethod
+    def _collect_raw_urls(cls, value, ignore_keys: set[str] | frozenset[str] | None = None) -> list[str]:
         """递归从 dict / list / str 中收集所有 http(s) 链接（忽略引用回复与来源消息）。"""
         if ignore_keys is None:
-            ignore_keys = {'reply', 'source'}
+            ignore_keys = cls.RAW_IGNORE_KEYS
         urls: list[str] = []
         if isinstance(value, str):
             urls.extend(cls.URL_IN_JSON_RE.findall(cls.clean_message_text(value)))
         elif isinstance(value, dict):
-            if value.get('type') in ('reply', 'Reply'):
+            if str(value.get('type') or '').lower() == 'reply':
                 return urls
             for k, item in value.items():
                 if k in ignore_keys:
@@ -178,9 +204,10 @@ class BaseParser(ABC):
         candidates: list[str] = []
         message_obj = getattr(event, 'message_obj', None)
         if message_obj is not None:
-            candidates += self._collect_raw_urls(getattr(message_obj, 'raw_message', None))
+            raw_payload = self._extract_raw_message_payload(getattr(message_obj, 'raw_message', None))
+            candidates += self._collect_raw_urls(raw_payload)
             for comp in getattr(message_obj, 'message', None) or []:
-                if isinstance(comp, Reply) or getattr(comp, 'type', None) in ('reply', 'Reply'):
+                if self._is_reply_comp(comp):
                     continue
                 inner = getattr(comp, 'raw', None)
                 if inner is None:

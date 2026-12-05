@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1 (2026-12-05)
+
+- **修复**：收紧 `BaseParser.extract_links_from_event` 与 `BilibiliParser.extract_links_from_event` 对 `raw_message` 的扫描范围，仅读取当前消息段并忽略 NapCat / OneBot 底层 `raw` / `records` / `replyElement` 等引用字段，彻底避免引用旧解析结果发画图指令或群聊回复时重复触发解析（不影响正常链接与 QQ 分享卡片解析）。
+
 ## v1.1.0 (2026-12-04)
 
 - **新增**：`media.cover_switches`（「各平台发送封面图」）配置项，支持按平台独立开关封面图发送（覆盖抖音、Bilibili、小红书、微博、微信公众号）。

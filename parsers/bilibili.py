@@ -662,15 +662,12 @@ class BilibiliParser(BaseParser):
         try:
             message_obj = getattr(event, "message_obj", None)
             raw = getattr(message_obj, "raw_message", None)
-            if isinstance(raw, dict) and "reply" in raw:
-                raw_filtered = {k: v for k, v in raw.items() if k != "reply"}
-                url = self._extract_from_raw_message(raw_filtered)
-            else:
-                url = self._extract_from_raw_message(raw)
+            raw_payload = self._extract_raw_message_payload(raw)
+            url = self._extract_from_raw_message(raw_payload)
 
             if not url and message_obj is not None:
                 for comp in getattr(message_obj, "message", None) or []:
-                    if type(comp).__name__ == "Reply" or str(getattr(comp, "type", "")).lower() == "reply":
+                    if self._is_reply_comp(comp):
                         continue
                     inner = getattr(comp, "raw", None) or getattr(comp, "data", None)
                     if inner:
